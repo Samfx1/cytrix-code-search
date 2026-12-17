@@ -1,4 +1,4 @@
-"""Command-line interface for CYTRIX Search."""
+"""Command-line interface for CYTRIX Code Search."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def banner():
     print(c("        SEARCH EVERYTHING  ·  FIND IT FAST", C.B + C.MAG))
     print()
     for i, s in enumerate([
-        f"=[ CYTRIX Search v{__version__} — indexed code search engine ]",
+        f"=[ CYTRIX Code Search v{__version__} — indexed code search engine ]",
         "+ -- --=[ trigram index · regex/literal/word/fuzzy · rich filters ]",
         "+ -- --=[ CLI + self-hosted web UI · by CYTRIX ]",
     ]):
@@ -126,7 +126,7 @@ def cmd_serve(a):
 
 def build_parser():
     p = argparse.ArgumentParser(prog="cytrix-search",
-                                description="CYTRIX Search — fast indexed code search.")
+                                description="CYTRIX Code Search — fast indexed code search.")
     p.add_argument("--db", default=DEFAULT_DB, help=f"Index database path (default {DEFAULT_DB}).")
     sub = p.add_subparsers(dest="cmd", required=True)
 

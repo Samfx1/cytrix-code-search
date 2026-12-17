@@ -15,7 +15,7 @@ except Exception as e:  # pragma: no cover
 
 
 def create_app(db_path: str = DEFAULT_DB) -> "FastAPI":
-    app = FastAPI(title="CYTRIX Search", docs_url="/api/docs")
+    app = FastAPI(title="CYTRIX Code Search", docs_url="/api/docs")
 
     @app.get("/api/stats")
     def api_stats():
@@ -63,7 +63,7 @@ def serve(db_path: str = DEFAULT_DB, host: str = "127.0.0.1", port: int = 8000):
 INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CYTRIX Search</title>
+<title>CYTRIX Code Search</title>
 <style>
  :root{--bg:#0b1020;--panel:#121a2e;--line:#22304d;--fg:#e6edf7;--mut:#8aa0c2;--acc:#38bdf8;--hl:#fde047;}
  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);
@@ -101,7 +101,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
  kbd{background:#1e2b47;border-radius:4px;padding:1px 6px;border:1px solid var(--line);font-size:11px}
 </style></head><body>
 <header>
-  <div class="brand">CYTRIX&nbsp;SEARCH<small>fast indexed code search</small></div>
+  <div class="brand">CYTRIX&nbsp;CODE SEARCH<small>fast indexed code search</small></div>
   <div style="flex:1"></div>
   <div class="meta" id="idxstats"></div>
 </header>

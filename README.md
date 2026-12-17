@@ -1,87 +1,95 @@
-# CYTRIX Search
+# CYTRIX Code Search
 
-A fast, indexed code search engine with a CLI **and** a self-hosted web UI —
-built as a more capable alternative to [Hound](https://github.com/hound-search/hound).
+Find functions, strings and patterns across local projects from the terminal or a browser. CYTRIX stores source text and a trigram index in SQLite. You can search offline and refresh the index when your code changes.
 
-It keeps a persistent **trigram index** in SQLite (the Google Code Search /
-Russ Cox technique), so a search narrows millions of lines to a handful of
-candidate files before matching. On top of that it adds what plain regex-grep
-tools don't have:
+## First search
 
-- **Four match modes** — `literal`, `regex`, whole-`word`, and `fuzzy`
-  (catches typos / near-misses via edit distance).
-- **Rich filters** — by repository, language, and path glob, with optional
-  case sensitivity.
-- **Relevance ranking** — more matches, hits in the filename, shallower paths
-  and more recent files rank higher (Hound returns results unranked).
-- **Incremental indexing** — re-indexing only touches changed files and drops
-  deleted ones.
-- **Both front-ends** — a coloured terminal CLI and a faceted dark web UI over
-  a JSON API.
+You need Git to clone the repository and Python 3.9 or newer with SQLite. The terminal commands use only the Python standard library. On Windows, use `py` in place of `python3`.
 
-## Install
+### 1. Get the code
+
+If you already extracted the ZIP, open a terminal in the folder containing `README.md` and skip to step 2. Otherwise, use a GitHub account with access to this repository.
 
 ```bash
-pip install fastapi uvicorn           # only needed for the web UI
-# the CLI itself needs only the Python 3.9+ standard library
+git clone https://github.com/Samfx1/cytrix-code-search.git
+cd cytrix-code-search
+python3 --version
 ```
 
-Put the `cytrix_search/` folder somewhere on your path / project and run it with
-`python -m cytrix_search`.
-
-## Quick start
+### 2. Index this tool's source files
 
 ```bash
-# 1. Index one or more repos (each top folder becomes a "repo" name)
-python -m cytrix_search index ~/code/project-a ~/code/project-b
-
-# 2a. Search from the terminal
-python -m cytrix_search search "generate_token"
-python -m cytrix_search search 'def\s+\w+_token' --mode regex --lang Python
-python -m cytrix_search search "login" --mode word --repo project-a
-python -m cytrix_search search "genrate_token" --mode fuzzy        # finds typos
-python -m cytrix_search search "api_key" --path 'src/**/*.js' --case
-
-# 2b. …or launch the web UI
-python -m cytrix_search serve --port 8000        # then open http://127.0.0.1:8000
-
-# index stats
-python -m cytrix_search stats
+python3 -m cytrix_search index ./cytrix_search --name demo
+python3 -m cytrix_search stats
 ```
 
-By default the index lives at `data/cytrix-search.db`; override with `--db`.
+The first run should index six Python files under the name `demo`. Keep running commands from the same directory so they use the same database.
 
-## Commands
+### 3. Find the search engine
 
-| Command | What it does |
-|---|---|
-| `index <paths...>` | Build/update the index. `--name`, `--workers N`, `--reset`. |
-| `search <query>` | Terminal search. `--mode`, `--repo`, `--lang`, `--path`, `--case`, `--context`, `--limit`. |
-| `serve` | Run the web UI + JSON API. `--host`, `--port`. |
-| `stats` | Show file/line counts and repo/language breakdown. |
-
-## Web API
-
-- `GET /api/search?q=...&mode=literal&repo=a,b&lang=Python&path=src/**&case=false&context=2&limit=100`
-- `GET /api/stats` · `GET /api/facets` · `GET /` (the UI) · `GET /api/docs` (OpenAPI)
-
-## Keeping the index fresh
-
-Re-run `index` on a schedule (cron / Task Scheduler) — it's incremental, so it's
-cheap:
-
-```cron
-*/10 * * * * cd /path/to/tool && python -m cytrix_search index ~/code/* >/dev/null 2>&1
+```bash
+python3 -m cytrix_search search "class Searcher" --repo demo --context 1
 ```
 
-## Notes & limits
+Look for `demo / search.py` and the line `class Searcher:`. The number to the left is the source line number. Use `--context 0` to show just the matching lines.
 
-- The index stores file **content**, so the DB is roughly the size of your
-  source (fine for personal/team repos; for very large monorepos you'd shard or
-  move to a Go/Rust engine).
-- Complex regexes with top-level alternation can't be trigram-accelerated and
-  fall back to a full scan — correct, just slower.
-- `fuzzy` mode is token-based edit-distance matching; great for typos, not a
-  substitute for semantic search.
-- Binary files, anything over 1.5 MB, and common junk dirs (`.git`,
-  `node_modules`, `venv`, …) are skipped automatically.
+## Search your own code
+
+Replace `/path/to/project` with a local directory. If the project is on GitHub, clone it first.
+
+```bash
+python3 -m cytrix_search index "/path/to/project" --name myapp
+python3 -m cytrix_search search "TODO" --repo myapp
+```
+
+Repeat the same index command after editing files or pulling changes. CYTRIX skips unchanged files and removes deleted paths. Without `--name`, each directory's last path component identifies the project. Give folders with identical names separate labels by indexing them one at a time.
+
+### More examples with the demo index
+
+| Goal | Command |
+| --- | --- |
+| Match a case-sensitive string | `python3 -m cytrix_search search "class Index" --case --repo demo` |
+| Find whole words in Python files | `python3 -m cytrix_search search trigrams --mode word --lang Python --repo demo` |
+| List command handlers with a regular expression | `python3 -m cytrix_search search "^def cmd_" --mode regex --path "cli.py" --repo demo` |
+| Allow a typo in a function name | `python3 -m cytrix_search search index_pth --mode fuzzy --repo demo` |
+
+Use `--limit 5` for the top five files. Results are ranked by matching lines, filename, path depth and modification time. Fuzzy matching compares tokens of at least three characters and ignores case. Regular expressions operate one line at a time. For complex patterns with optional groups or alternatives, verify results against the source because the index filter can miss matches.
+
+Run `python3 -m cytrix_search search --help` for all search options.
+
+## Optional local web interface
+
+After indexing, install FastAPI and Uvicorn in a virtual environment. On macOS or Linux, run the following from the same directory.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m cytrix_search serve --port 8000
+```
+
+On Windows in PowerShell, use these commands.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m cytrix_search serve --port 8000
+```
+
+Open [the search page](http://127.0.0.1:8000), type `class Searcher`, and press **Enter**. Select a repository or language in the sidebar to narrow the results. Stop the server with **Ctrl+C**.
+
+The [API docs](http://127.0.0.1:8000/api/docs) describe the endpoints. To try one, run this in another terminal while the server is running.
+
+```bash
+curl "http://127.0.0.1:8000/api/search?q=Searcher&repo=demo&context=0"
+```
+
+## Index storage and privacy
+
+- The database at `data/cytrix-search.db` stores copies of file contents and local paths. Keep it private. The web interface has no login, so keep it on `127.0.0.1`.
+- Index only folders you intend to search. CYTRIX skips common directories such as `.git` and `node_modules`, binary files and files over 1,500,000 bytes. It does **not** apply your `.gitignore` rules and can include `.env` files.
+- To isolate projects, place `--db` before the command, for example `python3 -m cytrix_search --db data/demo.db index ./cytrix_search`. Use the same option for search, stats and serve.
+- `index --reset` clears every project in the selected database before indexing. Leave it off for routine updates.
+
+## License
+
+[MIT](LICENSE) · Copyright 2026 CYTRIX

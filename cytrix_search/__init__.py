@@ -1,4 +1,4 @@
-"""CYTRIX Search — a fast, indexed code search engine.
+"""CYTRIX Code Search — a fast, indexed code search engine.
 
 A trigram-accelerated code search engine with a CLI and a self-hosted web UI.
 More capable than a plain regex grep across repos: persistent incremental
